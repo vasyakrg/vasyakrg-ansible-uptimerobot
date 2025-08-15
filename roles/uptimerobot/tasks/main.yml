@@ -1,0 +1,70 @@
+---
+- name: extract monitor names for duplicate check
+  set_fact:
+    monitor_names_list: "{{ uptimerobot_targets | map(attribute='name') | list }}"
+  when:
+    - uptimerobot_targets is defined
+    - uptimerobot_targets | length > 0
+
+- name: fail if duplicate monitor names found
+  fail:
+    msg: |
+      ❌ ОШИБКА КОНФИГУРАЦИИ: Найдены дубликаты имен мониторов!
+
+      📋 Общее количество мониторов: {{ monitor_names_list | length }}
+      🔢 Уникальных имен: {{ monitor_names_list | unique | length }}
+
+      🔍 Дубликаты найдены для:
+      {% for name in monitor_names_list | unique %}
+      {%   set count = monitor_names_list | select('equalto', name) | list | length %}
+      {%   if count > 1 %}
+      - "{{ name }}" (встречается {{ count }} раз)
+      {%   endif %}
+      {% endfor %}
+
+      ⚠️  Все имена мониторов в uptimerobot_targets должны быть уникальными!
+      🔧 Проверьте и исправьте конфигурацию.
+  when:
+    - monitor_names_list is defined
+    - monitor_names_list | length != (monitor_names_list | unique | length)
+
+- name: merge default settings with monitor configurations
+  set_fact:
+    monitors_with_defaults: >-
+      [
+        {% for item in uptimerobot_targets %}
+        {{
+          uptimerobot_defaults | combine(item, recursive=False)
+        }}{% if not loop.last %},{% endif %}
+        {% endfor %}
+      ]
+  when:
+    - uptimerobot_targets is defined
+    - uptimerobot_defaults is defined
+
+- name: show monitors configuration with defaults applied
+  debug:
+    msg: "Monitor '{{ item.name }}': interval={{ item.interval }}, SSL={{ item.sslExpirationReminder }}, Domain={{ item.domainExpirationReminder }}, SSL Errors={{ item.checkSSLErrors }}, Region={{ item.region }}, Method={{ item.httpMethodType }}"
+  loop: "{{ monitors_with_defaults | default(uptimerobot_targets) }}"
+  when:
+    - uptimerobot_targets is defined
+    - uptimerobot_targets | length > 0
+
+- name: synchronize uptimerobot monitors (declarative mode)
+  tags: uptimerobot
+  uptimerobot:
+    api_key: "{{ uptimerobot_api_key }}"
+    monitors: "{{ monitors_with_defaults | default(uptimerobot_targets) }}"
+    state: present
+  register: uptimerobot_result
+  when:
+    - uptimerobot_targets is defined
+    - uptimerobot_targets | length > 0
+    - uptimerobot_api_key is defined
+
+- name: show uptimerobot operations details
+  debug:
+    msg: "{{ uptimerobot_result.operations | default(['No operations performed']) }}"
+  when:
+    - uptimerobot_result is defined
+    - not uptimerobot_result.skipped | default(false)

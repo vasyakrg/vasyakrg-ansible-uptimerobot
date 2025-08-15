@@ -1,0 +1,10 @@
+---
+- name: Manage UptimeRobot monitors
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - group_vars/defaults/uptimerobot_api_key.yml
+    - group_vars/defaults/uptimerobot.yml
+
+  roles:
+    - uptimerobot

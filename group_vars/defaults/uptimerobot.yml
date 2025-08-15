@@ -1,0 +1,15 @@
+---
+
+# Общие настройки по умолчанию для всех мониторов
+uptimerobot_defaults:
+  interval: 300
+  domainExpirationReminder: true
+  sslExpirationReminder: true
+  checkSSLErrors: true
+  region: "eu" # По умолчанию Северная Америка (na). Доступно: na|eu|as|oc
+  httpMethodType: "GET" # HTTP метод для проверки. Доступно: GET|HEAD
+  alert_contacts: "123123"  # По умолчанию отключено
+
+uptimerobot_targets:
+  - { name: "google.com", url: "https://google.com/"}
+  - { name: "yandex.ru", url: "https://yandex.ru/", region: "eu", alert_contacts: null }
